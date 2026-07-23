@@ -4,7 +4,7 @@ The files in this directory are a vendor copy of the dsPIC33AK I2C HAL.
 
 Upstream repository:
 
-- Repository: https://github.com/sulaolab/dspic33ak-i2c-hal
+- Repository: https://github.com/sulaolab/dspic33ak-hal-i2c
 - Branch: main
 - Source directory: src/
 

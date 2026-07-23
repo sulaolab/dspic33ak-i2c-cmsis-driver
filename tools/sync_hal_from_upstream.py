@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 
 
-UPSTREAM_REPO = "https://github.com/sulaolab/dspic33ak-i2c-hal.git"
+UPSTREAM_REPO = "https://github.com/sulaolab/dspic33ak-hal-i2c.git"
 UPSTREAM_BRANCH = "main"
 UPSTREAM_SOURCE_DIR = "src"
 DESTINATION_DIR = "src/hal_i2c"
@@ -114,7 +114,7 @@ def main() -> int:
 
     print(
         "Synchronized HAL from "
-        f"sulaolab/dspic33ak-i2c-hal @ {upstream_commit}"
+        f"sulaolab/dspic33ak-hal-i2c @ {upstream_commit}"
     )
     return 0
 
