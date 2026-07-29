@@ -192,7 +192,7 @@ Driver_I2C2.SlaveReceive(rx, sizeof rx);          /* re-arm after each TRANSFER_
 
 ## Verified behavior
 
-The wrapper has been verified on the perseus_512_96K project using the WM8904 codec register read path.
+The wrapper has been verified on the upstream audio project using the WM8904 codec register read path.
 
 Verified sequence:
 
