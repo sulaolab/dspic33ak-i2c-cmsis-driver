@@ -1,20 +1,29 @@
 # dspic33ak-i2c-cmsis-driver
 
-CMSIS-Driver I2C wrapper package for the dsPIC33AK I2C HAL.
+CMSIS-Driver I2C wrapper package for the NORA I2C HAL on dsPIC33AK.
 
-This repository is intended to provide a CMSIS-Driver I2C wrapper together with a vendor copy of the dsPIC33AK I2C HAL.
+This repository is intended to provide a CMSIS-Driver I2C wrapper together with a vendor copy of the NORA I2C HAL.
+
+The HAL's public API is `nora_i2c_*`, and the upstream repository is
+`nora-hal-dspic33ak-i2c`. Both were previously named for the part
+(`dspic33ak_i2c_*` in `dspic33ak-hal-i2c`). The old identifiers are **replaced**,
+not deprecated: there are no compatibility aliases, so a consumer moving to this
+revision renames its call sites. Public headers carry no chip tag — the
+`_dspic33ak` tag marks backend implementation files only.
 
 ## Repository Layout
 
 ```text
 src/
   hal_i2c/
-    dspic33ak_i2c.h          (shared types + lifecycle)
-    dspic33ak_i2c_master.h   dspic33ak_i2c_master.c
-    dspic33ak_i2c_slave.h    dspic33ak_i2c_slave.c
-    dspic33ak_i2c_common.h   dspic33ak_i2c_common.c
-    dspic33ak_i2c_device.h   dspic33ak_i2c_device.c
-    dspic33ak_i2c_reg.h
+    nora_i2c.h                       (shared types + lifecycle)
+    nora_i2c_master.h                (public master API)
+    nora_i2c_slave.h                 (public slave API)
+    nora_i2c_dspic33ak_master.c      nora_i2c_dspic33ak_slave.c
+    nora_i2c_dspic33ak_common.c
+    nora_i2c_dspic33ak_device.h      nora_i2c_dspic33ak_device.c
+    nora_i2c_dspic33ak_internal.h    (backend-internal; was *_common.h)
+    nora_i2c_dspic33ak_reg.h
     UPSTREAM.md
 
 tools/
@@ -39,7 +48,7 @@ third_party/
 
 The HAL vendor copy has been imported from:
 
-- https://github.com/sulaolab/dspic33ak-hal-i2c
+- https://github.com/sulaolab/nora-hal-dspic33ak-i2c
 
 The CMSIS-Driver wrapper files are provided under `cmsis_driver/`.
 
@@ -78,11 +87,23 @@ py -3 tools/sync_hal_from_upstream.py
 python tools/sync_hal_from_upstream.py
 ```
 
+The sync fails rather than proceeding if upstream ships a source file this
+repository neither vendors nor explicitly excludes. A literal file list silently
+skips files upstream adds, which is how a vendored HAL goes stale without anyone
+noticing, so every omission has to be a decision on record.
+
+Until the NORA rename lands on upstream `main`, the sync needs the branch spelled
+out — see `src/hal_i2c/UPSTREAM.md`:
+
+```powershell
+python tools/sync_hal_from_upstream.py --branch refactor/nora-hal
+```
+
 ## Upstream HAL Policy
 
 The HAL-only repository is the upstream source of truth:
 
-- https://github.com/sulaolab/dspic33ak-hal-i2c
+- https://github.com/sulaolab/nora-hal-dspic33ak-i2c
 
 HAL fixes should be applied to the upstream HAL repository first, then synchronized into this repository.
 

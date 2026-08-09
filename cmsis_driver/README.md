@@ -1,10 +1,15 @@
-# CMSIS-Driver I2C Wrapper for dsPIC33AK I2C HAL
+# CMSIS-Driver I2C Wrapper for the NORA I2C HAL
 
 ## Overview
 
-This directory provides a CMSIS-Driver I2C wrapper for the dsPIC33AK blocking I2C HAL.
+This directory provides a CMSIS-Driver I2C wrapper for the NORA blocking I2C HAL on dsPIC33AK.
 
-The implementation provides a blocking master and an interrupt-driven, callback-based 7-bit slave, exposing the dsPIC33AK I2C HAL through the CMSIS-Driver I2C API.
+The implementation provides a blocking master and an interrupt-driven, callback-based 7-bit slave, exposing the NORA I2C HAL through the CMSIS-Driver I2C API.
+
+The HAL's public API is `nora_i2c_*`. It was previously `dspic33ak_i2c_*`; the old
+names are gone rather than deprecated, and there are no compatibility aliases. The
+`_dspic33ak` tag now appears only on backend implementation files, because the
+public contract is deliberately chip-tag-free.
 
 ## File layout
 
@@ -20,12 +25,12 @@ In this repository, these files are located under the top-level `cmsis_driver/` 
 
 ## Instance mapping
 
-| CMSIS driver object | dsPIC33AK HAL instance |
+| CMSIS driver object | NORA HAL instance |
 |---|---|
-| `Driver_I2C0` | `DSPIC33AK_I2C_INST_1` |
-| `Driver_I2C1` | `DSPIC33AK_I2C_INST_2` |
-| `Driver_I2C2` | `DSPIC33AK_I2C_INST_3` |
-| `Driver_I2C3` | `DSPIC33AK_I2C_INST_4` |
+| `Driver_I2C0` | `NORA_I2C_INST_1` |
+| `Driver_I2C1` | `NORA_I2C_INST_2` |
+| `Driver_I2C2` | `NORA_I2C_INST_3` |
+| `Driver_I2C3` | `NORA_I2C_INST_4` |
 
 ## Supported features
 
@@ -93,7 +98,7 @@ Example:
 #define RTE_I2C1_PENDING_TIMEOUT_MS 0u
 ```
 
-`RTE_I2C1` enables `Driver_I2C1`, which maps to `DSPIC33AK_I2C_INST_2`.
+`RTE_I2C1` enables `Driver_I2C1`, which maps to `NORA_I2C_INST_2`.
 
 ## Tick provider
 
@@ -123,7 +128,7 @@ uint32_t Driver_I2C_dsPIC33AK_GetMs(void)
 
 The wrapper intentionally uses header names without hard-coded relative paths.
 
-The dsPIC33AK I2C HAL vendor copy is provided in this repository under `src/hal_i2c/`. A minimal copy of the ARM CMSIS-Driver API headers is vendored under `third_party/arm_cmsis_driver/Include/`. The build system should provide include paths for:
+The NORA I2C HAL vendor copy is provided in this repository under `src/hal_i2c/`. A minimal copy of the ARM CMSIS-Driver API headers is vendored under `third_party/arm_cmsis_driver/Include/`. The build system should provide include paths for:
 
 ```text
 src/hal_i2c
@@ -166,24 +171,27 @@ that HAL), and set their priority.
 
 ```c
 #include "Driver_I2C_dsPIC33AK.h"
-#include "dspic33ak_i2c_slave.h"   /* for the ISR delegate handlers */
+#include "nora_i2c.h"         /* for nora_i2c_set_interrupt_priority()  */
+#include "nora_i2c_slave.h"   /* for the ISR delegate handlers          */
 
-extern ARM_DRIVER_I2C Driver_I2C2;   /* -> DSPIC33AK_I2C_INST_3 */
+extern ARM_DRIVER_I2C Driver_I2C2;   /* -> NORA_I2C_INST_3 */
 
 static volatile bool done;
 static void slave_evt(uint32_t e) { if (e & ARM_I2C_EVENT_TRANSFER_DONE) done = true; }
 
 /* App owns the vectors + priority; the HAL enables the interrupt sources. */
 void __attribute__((__interrupt__, __no_auto_psv__)) _I2C3Interrupt(void)
-{ dspic33ak_i2c_slave_event_irq(DSPIC33AK_I2C_INST_3); }
+{ nora_i2c_slave_event_irq(NORA_I2C_INST_3); }
 void __attribute__((__interrupt__, __no_auto_psv__)) _I2C3RXInterrupt(void)
-{ dspic33ak_i2c_slave_rx_irq(DSPIC33AK_I2C_INST_3); }
+{ nora_i2c_slave_rx_irq(NORA_I2C_INST_3); }
 void __attribute__((__interrupt__, __no_auto_psv__)) _I2C3TXInterrupt(void)
-{ dspic33ak_i2c_slave_tx_irq(DSPIC33AK_I2C_INST_3); }
+{ nora_i2c_slave_tx_irq(NORA_I2C_INST_3); }
 
 uint8_t rx[8];
 
-_I2C3IP = 4; _I2C3RXIP = 4; _I2C3TXIP = 4;
+/* Sets the event line and any dedicated RX/TX lines the backend has, so the
+ * example needs no chip-specific SFR names. Vector bindings stay the app's. */
+nora_i2c_set_interrupt_priority(NORA_I2C_INST_3, 4u);
 Driver_I2C2.Initialize(slave_evt);
 Driver_I2C2.Control(ARM_I2C_OWN_ADDRESS, 0x55);   /* before PowerControl */
 Driver_I2C2.PowerControl(ARM_POWER_FULL);
