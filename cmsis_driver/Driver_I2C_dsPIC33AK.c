@@ -4,8 +4,8 @@
 
 #include "Driver_I2C_dsPIC33AK.h"
 #include "RTE_Device_I2C_dsPIC33AK_example.h"
-#include "dspic33ak_i2c_master.h"
-#include "dspic33ak_i2c_slave.h"
+#include "nora_i2c_master.h"
+#include "nora_i2c_slave.h"
 
 #ifndef ARM_I2C_API_VERSION
 #define ARM_I2C_API_VERSION ARM_DRIVER_VERSION_MAJOR_MINOR(2, 4)
@@ -27,7 +27,7 @@
 #define I2C_ADDR7_MASK               0x7Fu
 
 typedef struct {
-    dspic33ak_i2c_instance_t hal_inst;
+    nora_i2c_instance_t hal_inst;
     ARM_I2C_SignalEvent_t cb_event;
     ARM_I2C_STATUS status;
     uint32_t data_count;
@@ -74,20 +74,20 @@ static int32_t I2C_GetDataCount(uint32_t index);
 static int32_t I2C_Control(uint32_t index, uint32_t control, uint32_t arg);
 static ARM_I2C_STATUS I2C_GetStatus(uint32_t index);
 
-static int32_t cmsis_return_from_hal(dspic33ak_i2c_status_t hal_status);
-static uint32_t cmsis_event_from_hal(dspic33ak_i2c_status_t hal_status);
+static int32_t cmsis_return_from_hal(nora_i2c_status_t hal_status);
+static uint32_t cmsis_event_from_hal(nora_i2c_status_t hal_status);
 static void clear_status(i2c_cmsis_context_t *ctx);
 static void begin_master_transfer(i2c_cmsis_context_t *ctx, uint8_t direction);
 static int32_t complete_master_transfer(
     i2c_cmsis_context_t *ctx,
-    dspic33ak_i2c_status_t hal_status,
+    nora_i2c_status_t hal_status,
     uint32_t requested_count);
 static bool address_has_unsupported_flags(uint32_t addr);
 static bool address_is_addr7(uint32_t addr);
 
 static i2c_cmsis_context_t g_i2c_ctx[4] = {
     {
-        DSPIC33AK_I2C_INST_1,
+        NORA_I2C_INST_1,
         NULL,
         {0},
         0u,
@@ -101,7 +101,7 @@ static i2c_cmsis_context_t g_i2c_ctx[4] = {
         0u,
     },
     {
-        DSPIC33AK_I2C_INST_2,
+        NORA_I2C_INST_2,
         NULL,
         {0},
         0u,
@@ -115,7 +115,7 @@ static i2c_cmsis_context_t g_i2c_ctx[4] = {
         0u,
     },
     {
-        DSPIC33AK_I2C_INST_3,
+        NORA_I2C_INST_3,
         NULL,
         {0},
         0u,
@@ -129,7 +129,7 @@ static i2c_cmsis_context_t g_i2c_ctx[4] = {
         0u,
     },
     {
-        DSPIC33AK_I2C_INST_4,
+        NORA_I2C_INST_4,
         NULL,
         {0},
         0u,
@@ -279,16 +279,16 @@ static int32_t I2C_Initialize(uint32_t index, ARM_I2C_SignalEvent_t cb_event)
 static int32_t I2C_Uninitialize(uint32_t index)
 {
     i2c_cmsis_context_t *ctx = &g_i2c_ctx[index];
-    dspic33ak_i2c_status_t hal_status = DSPIC33AK_I2C_OK;
+    nora_i2c_status_t hal_status = NORA_I2C_OK;
 
     if (ctx->powered != 0u) {
         if (ctx->own_addr != 0u) {
-            hal_status = dspic33ak_i2c_slave_deinit(ctx->hal_inst);
+            hal_status = nora_i2c_slave_deinit(ctx->hal_inst);
             if (g_slave_ctx == ctx) {
                 g_slave_ctx = NULL;
             }
         } else {
-            hal_status = dspic33ak_i2c_deinit(ctx->hal_inst);
+            hal_status = nora_i2c_deinit(ctx->hal_inst);
         }
     }
 
@@ -317,8 +317,8 @@ static int32_t I2C_Uninitialize(uint32_t index)
 static int32_t I2C_PowerControl(uint32_t index, ARM_POWER_STATE state)
 {
     i2c_cmsis_context_t *ctx = &g_i2c_ctx[index];
-    dspic33ak_i2c_config_t config;
-    dspic33ak_i2c_status_t hal_status;
+    nora_i2c_config_t config;
+    nora_i2c_status_t hal_status;
 
     if (ctx->enabled == 0u) {
         return ARM_DRIVER_ERROR_UNSUPPORTED;
@@ -328,15 +328,15 @@ static int32_t I2C_PowerControl(uint32_t index, ARM_POWER_STATE state)
     case ARM_POWER_OFF:
         if (ctx->powered != 0u) {
             if (ctx->own_addr != 0u) {
-                hal_status = dspic33ak_i2c_slave_deinit(ctx->hal_inst);
+                hal_status = nora_i2c_slave_deinit(ctx->hal_inst);
                 if (g_slave_ctx == ctx) {
                     g_slave_ctx = NULL;
                 }
             } else {
-                hal_status = dspic33ak_i2c_deinit(ctx->hal_inst);
+                hal_status = nora_i2c_deinit(ctx->hal_inst);
             }
         } else {
-            hal_status = DSPIC33AK_I2C_OK;
+            hal_status = NORA_I2C_OK;
         }
 
         ctx->powered = 0u;
@@ -362,7 +362,7 @@ static int32_t I2C_PowerControl(uint32_t index, ARM_POWER_STATE state)
              * The slave HAL callbacks are context-free, so only one slave can
              * be active at a time; reject a second one rather than silently
              * hijacking the first. */
-            dspic33ak_i2c_slave_config_t scfg;
+            nora_i2c_slave_config_t scfg;
 
             if (g_slave_ctx != NULL && g_slave_ctx != ctx) {
                 return ARM_DRIVER_ERROR_BUSY;
@@ -379,8 +379,8 @@ static int32_t I2C_PowerControl(uint32_t index, ARM_POWER_STATE state)
             g_slave_ctx = ctx;
             ctx->rx_buf = NULL;
             ctx->tx_buf = NULL;
-            hal_status = dspic33ak_i2c_slave_init(ctx->hal_inst, &scfg);
-            if (hal_status != DSPIC33AK_I2C_OK) {
+            hal_status = nora_i2c_slave_init(ctx->hal_inst, &scfg);
+            if (hal_status != NORA_I2C_OK) {
                 g_slave_ctx = NULL;
             }
         } else {
@@ -390,9 +390,9 @@ static int32_t I2C_PowerControl(uint32_t index, ARM_POWER_STATE state)
             config.get_ms = Driver_I2C_dsPIC33AK_GetMs;
             config.pending_timeout_ms = ctx->pending_timeout_ms;
 
-            hal_status = dspic33ak_i2c_init(ctx->hal_inst, &config);
+            hal_status = nora_i2c_init(ctx->hal_inst, &config);
         }
-        if (hal_status == DSPIC33AK_I2C_OK) {
+        if (hal_status == NORA_I2C_OK) {
             ctx->powered = 1u;
             ctx->pending = 0u;
             ctx->data_count = 0u;
@@ -413,7 +413,7 @@ static int32_t I2C_MasterTransmit(
     bool xfer_pending)
 {
     i2c_cmsis_context_t *ctx = &g_i2c_ctx[index];
-    dspic33ak_i2c_status_t hal_status;
+    nora_i2c_status_t hal_status;
 
     if (ctx->enabled == 0u) {
         return ARM_DRIVER_ERROR_UNSUPPORTED;
@@ -434,14 +434,14 @@ static int32_t I2C_MasterTransmit(
     begin_master_transfer(ctx, 0u);
 
     if (xfer_pending) {
-        hal_status = dspic33ak_i2c_master_write_no_stop(
+        hal_status = nora_i2c_master_write_no_stop(
             ctx->hal_inst,
             (uint8_t)(addr & I2C_ADDR7_MASK),
             data,
             (size_t)num);
-        ctx->pending = (hal_status == DSPIC33AK_I2C_OK) ? 1u : 0u;
+        ctx->pending = (hal_status == NORA_I2C_OK) ? 1u : 0u;
     } else {
-        hal_status = dspic33ak_i2c_write(
+        hal_status = nora_i2c_write(
             ctx->hal_inst,
             (uint8_t)(addr & I2C_ADDR7_MASK),
             data,
@@ -460,7 +460,7 @@ static int32_t I2C_MasterReceive(
     bool xfer_pending)
 {
     i2c_cmsis_context_t *ctx = &g_i2c_ctx[index];
-    dspic33ak_i2c_status_t hal_status;
+    nora_i2c_status_t hal_status;
 
     if (ctx->enabled == 0u) {
         return ARM_DRIVER_ERROR_UNSUPPORTED;
@@ -481,14 +481,14 @@ static int32_t I2C_MasterReceive(
     begin_master_transfer(ctx, 1u);
 
     if (ctx->pending != 0u) {
-        hal_status = dspic33ak_i2c_master_read_after_restart(
+        hal_status = nora_i2c_master_read_after_restart(
             ctx->hal_inst,
             (uint8_t)(addr & I2C_ADDR7_MASK),
             data,
             (size_t)num);
         ctx->pending = 0u;
     } else {
-        hal_status = dspic33ak_i2c_read(
+        hal_status = nora_i2c_read(
             ctx->hal_inst,
             (uint8_t)(addr & I2C_ADDR7_MASK),
             data,
@@ -591,7 +591,7 @@ static int32_t I2C_Control(uint32_t index, uint32_t control, uint32_t arg)
          */
         if (ctx->powered != 0u) {
             ret = cmsis_return_from_hal(
-                dspic33ak_i2c_set_bus_speed(ctx->hal_inst,
+                nora_i2c_set_bus_speed(ctx->hal_inst,
                                             ctx->fcy_hz,
                                             new_bus_hz));
             if (ret != ARM_DRIVER_OK) {
@@ -636,40 +636,40 @@ static ARM_I2C_STATUS I2C_GetStatus(uint32_t index)
     return g_i2c_ctx[index].status;
 }
 
-static int32_t cmsis_return_from_hal(dspic33ak_i2c_status_t hal_status)
+static int32_t cmsis_return_from_hal(nora_i2c_status_t hal_status)
 {
     switch (hal_status) {
-    case DSPIC33AK_I2C_OK:
+    case NORA_I2C_OK:
         return ARM_DRIVER_OK;
-    case DSPIC33AK_I2C_ERR_INVALID_ARG:
+    case NORA_I2C_ERR_INVALID_ARG:
         return ARM_DRIVER_ERROR_PARAMETER;
-    case DSPIC33AK_I2C_ERR_BUSY:
+    case NORA_I2C_ERR_BUSY:
         return ARM_DRIVER_ERROR_BUSY;
-    case DSPIC33AK_I2C_ERR_TIMEOUT:
+    case NORA_I2C_ERR_TIMEOUT:
         return ARM_DRIVER_ERROR_TIMEOUT;
-    case DSPIC33AK_I2C_ERR_UNSUPPORTED:
-    case DSPIC33AK_I2C_ERR_NOT_PRESENT:
+    case NORA_I2C_ERR_UNSUPPORTED:
+    case NORA_I2C_ERR_NOT_PRESENT:
         return ARM_DRIVER_ERROR_UNSUPPORTED;
-    case DSPIC33AK_I2C_ERR_NACK:
-    case DSPIC33AK_I2C_ERR_BUS:
-    case DSPIC33AK_I2C_ERR_COLLISION:
-    case DSPIC33AK_I2C_ERR_SEQUENCE:
-    case DSPIC33AK_I2C_ERR_NOT_INITIALIZED:
+    case NORA_I2C_ERR_NACK:
+    case NORA_I2C_ERR_BUS:
+    case NORA_I2C_ERR_COLLISION:
+    case NORA_I2C_ERR_SEQUENCE:
+    case NORA_I2C_ERR_NOT_INITIALIZED:
     default:
         return ARM_DRIVER_ERROR;
     }
 }
 
-static uint32_t cmsis_event_from_hal(dspic33ak_i2c_status_t hal_status)
+static uint32_t cmsis_event_from_hal(nora_i2c_status_t hal_status)
 {
     switch (hal_status) {
-    case DSPIC33AK_I2C_OK:
+    case NORA_I2C_OK:
         return ARM_I2C_EVENT_TRANSFER_DONE;
-    case DSPIC33AK_I2C_ERR_NACK:
+    case NORA_I2C_ERR_NACK:
         return ARM_I2C_EVENT_ADDRESS_NACK;
-    case DSPIC33AK_I2C_ERR_BUS:
+    case NORA_I2C_ERR_BUS:
         return ARM_I2C_EVENT_BUS_ERROR;
-    case DSPIC33AK_I2C_ERR_COLLISION:
+    case NORA_I2C_ERR_COLLISION:
         return ARM_I2C_EVENT_ARBITRATION_LOST;
     default:
         return 0u;
@@ -694,7 +694,7 @@ static void begin_master_transfer(i2c_cmsis_context_t *ctx, uint8_t direction)
 
 static int32_t complete_master_transfer(
     i2c_cmsis_context_t *ctx,
-    dspic33ak_i2c_status_t hal_status,
+    nora_i2c_status_t hal_status,
     uint32_t requested_count)
 {
     uint32_t event = cmsis_event_from_hal(hal_status);
@@ -702,11 +702,11 @@ static int32_t complete_master_transfer(
     ctx->status.busy = 0u;
     ctx->status.mode = 0u;
     ctx->status.direction = 0u;
-    ctx->data_count = (hal_status == DSPIC33AK_I2C_OK) ? requested_count : 0u;
+    ctx->data_count = (hal_status == NORA_I2C_OK) ? requested_count : 0u;
 
-    if (hal_status == DSPIC33AK_I2C_ERR_BUS) {
+    if (hal_status == NORA_I2C_ERR_BUS) {
         ctx->status.bus_error = 1u;
-    } else if (hal_status == DSPIC33AK_I2C_ERR_COLLISION) {
+    } else if (hal_status == NORA_I2C_ERR_COLLISION) {
         ctx->status.arbitration_lost = 1u;
     }
 

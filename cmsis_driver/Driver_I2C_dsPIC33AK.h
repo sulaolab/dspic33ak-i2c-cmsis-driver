@@ -10,10 +10,10 @@ extern "C" {
 
 /*
  * CMSIS-Driver instance mapping:
- *   Driver_I2C0 -> DSPIC33AK_I2C_INST_1
- *   Driver_I2C1 -> DSPIC33AK_I2C_INST_2
- *   Driver_I2C2 -> DSPIC33AK_I2C_INST_3
- *   Driver_I2C3 -> DSPIC33AK_I2C_INST_4
+ *   Driver_I2C0 -> NORA_I2C_INST_1
+ *   Driver_I2C1 -> NORA_I2C_INST_2
+ *   Driver_I2C2 -> NORA_I2C_INST_3
+ *   Driver_I2C3 -> NORA_I2C_INST_4
  */
 
 extern ARM_DRIVER_I2C Driver_I2C0;
