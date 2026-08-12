@@ -5,7 +5,7 @@ The files in this directory are a vendor copy of the NORA I2C HAL.
 Upstream repository:
 
 - Repository: https://github.com/sulaolab/nora-hal-dspic33ak-i2c
-- Branch: refactor/nora-hal
+- Branch: main
 - Source directory: src/
 
 Synchronized into this repository under:
@@ -22,17 +22,9 @@ gone, not deprecated.
 
 - Upstream commit: 604512aa17f2ca16d7e163483f1b0648a0d0aad9
 
-This revision was taken from the upstream `refactor/nora-hal` branch, which is the
-NORA rename waiting to land. Until the fleet-wide landing puts those bytes on
-upstream `main`, syncing without an explicit branch will pull the older
-`dspic33ak_*` API and break this repository:
-
-```sh
-python tools/sync_hal_from_upstream.py --branch refactor/nora-hal
-```
-
-After the landing, plain `python tools/sync_hal_from_upstream.py` is correct again
-and this note can go.
+This revision is on upstream `main`: the fleet-wide NORA landing (2026-08-13)
+fast-forwarded `main` onto the former `refactor/nora-hal` branch, so plain
+`python tools/sync_hal_from_upstream.py` pulls exactly these bytes.
 
 ## Update Policy
 
