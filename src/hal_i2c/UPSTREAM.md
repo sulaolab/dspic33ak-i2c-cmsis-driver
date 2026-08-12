@@ -20,7 +20,7 @@ gone, not deprecated.
 
 ## Current Synchronized Revision
 
-- Upstream commit: edeffcc04e8645c3ccb23ed63a3def77c55026db
+- Upstream commit: 604512aa17f2ca16d7e163483f1b0648a0d0aad9
 
 This revision was taken from the upstream `refactor/nora-hal` branch, which is the
 NORA rename waiting to land. Until the fleet-wide landing puts those bytes on
